@@ -5,7 +5,12 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { BeltBadge } from "@/components/belt-badge"
 import { VerifiedBadge } from "@/components/verified-badge"
-import { academies, openMats } from "@/lib/mock-data"
+import { RsvpButton } from "@/components/rsvp-button"
+import { prisma } from "@/lib/server/db"
+import { getCurrentUser } from "@/lib/server/auth"
+import type { BeltRank } from "@/lib/types"
+
+export const dynamic = "force-dynamic"
 
 const WEEKLY_SCHEDULE = [
   { day: "Monday", time: "6:00 PM – 7:30 PM", type: "Gi Fundamentals" },
@@ -14,16 +19,22 @@ const WEEKLY_SCHEDULE = [
   { day: "Saturday", time: "10:00 AM – 12:00 PM", type: "Open Mat (all levels)" },
 ]
 
-export function generateStaticParams() {
-  return academies.map((a) => ({ slug: a.slug }))
-}
-
 export default async function AcademyPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
-  const academy = academies.find((a) => a.slug === slug)
+  const [academy, user] = await Promise.all([
+    prisma.academy.findUnique({
+      where: { slug },
+      include: { _count: { select: { members: true } } },
+    }),
+    getCurrentUser(),
+  ])
   if (!academy) notFound()
 
-  const events = openMats.filter((om) => om.academyId === academy.id)
+  const events = await prisma.openMat.findMany({
+    where: { academyId: academy.id, date: { gte: new Date(new Date().setHours(0, 0, 0, 0)) } },
+    include: { rsvps: user ? { where: { userId: user.id } } : false },
+    orderBy: { date: "asc" },
+  })
 
   return (
     <div>
@@ -45,7 +56,7 @@ export default async function AcademyPage({ params }: { params: Promise<{ slug: 
               </p>
             </div>
           </div>
-          <Button className="mb-2">Message Academy</Button>
+          <Button className="mb-2" disabled title="Academy messaging is not part of this build yet">Message Academy</Button>
         </div>
 
         <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_320px]">
@@ -54,7 +65,7 @@ export default async function AcademyPage({ params }: { params: Promise<{ slug: 
               <CardContent className="space-y-3">
                 <h2 className="font-semibold flex items-center gap-1.5"><Award className="size-4 text-accent" /> Head Instructor</h2>
                 <div className="flex items-center gap-3">
-                  <BeltBadge belt={academy.instructorBelt} />
+                  <BeltBadge belt={academy.instructorBelt as BeltRank} />
                   <p className="font-medium">{academy.headInstructor}</p>
                 </div>
                 <p className="text-sm text-muted-foreground">{academy.instructorBio}</p>
@@ -90,10 +101,10 @@ export default async function AcademyPage({ params }: { params: Promise<{ slug: 
                       <div>
                         <p className="text-sm font-medium">{e.title}</p>
                         <p className="text-xs text-muted-foreground">
-                          {new Date(e.date).toLocaleDateString(undefined, { month: "short", day: "numeric" })} · {e.startTime}–{e.endTime}
+                          {e.date.toLocaleDateString(undefined, { month: "short", day: "numeric" })} · {e.startTime}–{e.endTime}
                         </p>
                       </div>
-                      <Button size="sm" variant="outline">RSVP</Button>
+                      <RsvpButton openMatId={e.id} initialAttending={user ? e.rsvps.length > 0 : false} loggedIn={!!user} />
                     </div>
                   ))}
                 </CardContent>
@@ -108,7 +119,7 @@ export default async function AcademyPage({ params }: { params: Promise<{ slug: 
                 <p className="flex items-center gap-2"><Globe className="size-4 text-muted-foreground" /> {academy.website}</p>
                 <p className="flex items-center gap-2"><Mail className="size-4 text-muted-foreground" /> {academy.email}</p>
                 <p className="flex items-center gap-2"><Star className="size-4 text-accent fill-accent" /> {academy.rating} rating</p>
-                <p className="flex items-center gap-2"><Users className="size-4 text-muted-foreground" /> {academy.memberCount} members</p>
+                <p className="flex items-center gap-2"><Users className="size-4 text-muted-foreground" /> {academy._count.members} members</p>
               </CardContent>
             </Card>
           </div>

@@ -1,14 +1,12 @@
-"use client"
-
 import Link from "next/link"
 import { Users, Trophy, ArrowRight } from "lucide-react"
 import { PostCard } from "@/components/post-card"
 import { BeltBadge } from "@/components/belt-badge"
 import { PaywallGate } from "@/components/paywall-gate"
-import { useTier } from "@/components/tier-context"
+import { ComposePost } from "@/components/compose-post"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
-import type { FeedPost, OpenMat, Practitioner } from "@/lib/types"
+import type { BeltRank, FeedPost, OpenMat } from "@/lib/types"
 
 function OpenMatsCard({ upcoming }: { upcoming: OpenMat[] }) {
   return (
@@ -37,19 +35,33 @@ function OpenMatsCard({ upcoming }: { upcoming: OpenMat[] }) {
   )
 }
 
+export interface FeedUser {
+  username: string
+  avatarUrl: string
+  fullName: string
+  belt: BeltRank
+  stripes: number
+  matches: number
+  winPct: number
+  followers: number
+}
+
 export function FeedBody({
   user,
+  isPaid,
   feedPosts,
   upcoming,
+  pendingChallenges,
+  rsvpCount,
 }: {
-  user: Practitioner
+  user: FeedUser | null
+  isPaid: boolean
   feedPosts: FeedPost[]
   upcoming: OpenMat[]
+  pendingChallenges: number
+  rsvpCount: number
 }) {
-  const { isPaid } = useTier()
-  const winPct = user.stats.matches > 0 ? Math.round((user.stats.wins / user.stats.matches) * 100) : 0
-
-  if (!isPaid) {
+  if (!isPaid || !user) {
     return (
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
         <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
@@ -62,6 +74,7 @@ export function FeedBody({
               "Send and accept challenges",
               "Chat with training partners",
             ]}
+            isPaid={false}
           >
             <div />
           </PaywallGate>
@@ -89,11 +102,11 @@ export function FeedBody({
             <BeltBadge belt={user.belt} stripes={user.stripes} />
             <div className="grid grid-cols-3 gap-2 pt-2 text-center">
               <div>
-                <p className="text-lg font-bold">{user.stats.matches}</p>
+                <p className="text-lg font-bold">{user.matches}</p>
                 <p className="text-xs text-muted-foreground">Matches</p>
               </div>
               <div>
-                <p className="text-lg font-bold text-primary">{winPct}%</p>
+                <p className="text-lg font-bold text-primary">{user.winPct}%</p>
                 <p className="text-xs text-muted-foreground">Win rate</p>
               </div>
               <div>
@@ -110,7 +123,9 @@ export function FeedBody({
         <Card>
           <CardContent className="space-y-2">
             <p className="text-sm font-semibold flex items-center gap-1.5"><Trophy className="size-4 text-accent" /> This week</p>
-            <p className="text-sm text-muted-foreground">2 challenges pending · 1 open mat RSVP'd</p>
+            <p className="text-sm text-muted-foreground">
+              {pendingChallenges} challenge{pendingChallenges === 1 ? "" : "s"} pending · {rsvpCount} open mat RSVP{rsvpCount === 1 ? "" : "s"}
+            </p>
             <Button asChild variant="ghost" size="sm" className="w-full justify-start px-0">
               <Link href="/challenges">Review challenges <ArrowRight className="size-3.5" /></Link>
             </Button>
@@ -121,6 +136,7 @@ export function FeedBody({
       {/* Center: feed */}
       <main className="space-y-4 lg:order-2">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Community Feed</h2>
+        <ComposePost />
         {feedPosts.map((post) => (
           <PostCard key={post.id} post={post} />
         ))}

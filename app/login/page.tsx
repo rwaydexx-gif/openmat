@@ -1,11 +1,19 @@
+"use client"
+
+import { useActionState } from "react"
 import Link from "next/link"
-import { Chrome, Apple } from "lucide-react"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import { loginAction, type AuthActionState } from "@/lib/actions/auth"
+
+const initialState: AuthActionState = {}
 
 export default function LoginPage() {
+  const [state, formAction, pending] = useActionState(loginAction, initialState)
+
   return (
     <div className="mx-auto flex min-h-[80vh] max-w-md flex-col justify-center px-4 py-12 sm:px-6">
       <div className="mb-8 text-center">
@@ -18,35 +26,33 @@ export default function LoginPage() {
 
       <Card>
         <CardContent className="space-y-4">
-          <div className="grid gap-2">
-            <Button variant="outline" className="w-full">
-              <Chrome className="size-4" /> Continue with Google
-            </Button>
-            <Button variant="outline" className="w-full">
-              <Apple className="size-4" /> Continue with Apple
-            </Button>
-          </div>
+          {state.error && (
+            <Alert variant="destructive">
+              <AlertDescription>{state.error}</AlertDescription>
+            </Alert>
+          )}
 
-          <div className="relative py-2 text-center text-xs text-muted-foreground">
-            <span className="relative bg-card px-2">or continue with email</span>
-            <div className="absolute inset-x-0 top-1/2 -z-10 border-t border-border/60" />
-          </div>
-
-          <form className="space-y-3">
+          <form action={formAction} className="space-y-3">
             <div className="space-y-1.5">
               <Label htmlFor="email">Email</Label>
-              <Input id="email" type="email" placeholder="you@example.com" />
+              <Input id="email" name="email" type="email" placeholder="you@example.com" required />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="password">Password</Label>
-              <Input id="password" type="password" placeholder="••••••••" />
+              <Input id="password" name="password" type="password" placeholder="••••••••" required />
             </div>
-            <Button type="submit" className="w-full">Log In</Button>
+            <Button type="submit" className="w-full" disabled={pending}>
+              {pending ? "Logging in…" : "Log In"}
+            </Button>
           </form>
 
           <p className="text-center text-sm text-muted-foreground">
             New to OPEN MAT?{" "}
             <Link href="/signup" className="text-primary hover:underline">Create an account</Link>
+          </p>
+          <p className="text-center text-xs text-muted-foreground">
+            Demo accounts: randy@example.com / maria@example.com / kyle@example.com — password{" "}
+            <code>password123</code>
           </p>
         </CardContent>
       </Card>

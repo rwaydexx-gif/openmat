@@ -3,11 +3,10 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useState } from "react"
-import { Menu, X, MapPinned, Swords, Trophy, MessageCircle, Home, Building2, Lock } from "lucide-react"
+import { Menu, X, MapPinned, Swords, Trophy, MessageCircle, Home, Building2, Lock, LogOut } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
-import { getCurrentUser } from "@/lib/mock-data"
-import { useTier } from "@/components/tier-context"
+import { logoutAction } from "@/lib/actions/auth"
 
 const NAV_LINKS = [
   { href: "/", label: "Feed", icon: Home, free: false },
@@ -18,11 +17,16 @@ const NAV_LINKS = [
   { href: "/messages", label: "Messages", icon: MessageCircle, free: false },
 ]
 
-export function Header() {
+export interface HeaderUser {
+  username: string
+  avatarUrl: string
+  tier: "free" | "paid"
+}
+
+export function Header({ user }: { user: HeaderUser | null }) {
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
-  const currentUser = getCurrentUser()
-  const { isPaid } = useTier()
+  const isPaid = user?.tier === "paid"
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/60 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
@@ -58,26 +62,44 @@ export function Header() {
         </nav>
 
         <div className="hidden items-center gap-3 md:flex">
-          {!isPaid && (
-            <Button asChild size="sm" variant="outline">
-              <Link href="/upgrade">Upgrade</Link>
-            </Button>
-          )}
-          <Link
-            href={`/profile/${currentUser.username}`}
-            className="flex items-center gap-2 rounded-full border border-border py-1 pl-1 pr-3 text-sm font-medium hover:bg-muted transition-colors"
-          >
-            <img src={currentUser.avatarUrl} alt={currentUser.fullName} className="size-7 rounded-full object-cover" />
-            {currentUser.username}
-            <span
-              className={cn(
-                "rounded-full px-1.5 py-0.5 text-[10px] font-semibold uppercase",
-                isPaid ? "bg-accent text-accent-foreground" : "bg-muted text-muted-foreground",
+          {user ? (
+            <>
+              {!isPaid && (
+                <Button asChild size="sm" variant="outline">
+                  <Link href="/upgrade">Upgrade</Link>
+                </Button>
               )}
-            >
-              {isPaid ? "Paid" : "Free"}
-            </span>
-          </Link>
+              <Link
+                href={`/profile/${user.username}`}
+                className="flex items-center gap-2 rounded-full border border-border py-1 pl-1 pr-3 text-sm font-medium hover:bg-muted transition-colors"
+              >
+                <img src={user.avatarUrl} alt={user.username} className="size-7 rounded-full object-cover" />
+                {user.username}
+                <span
+                  className={cn(
+                    "rounded-full px-1.5 py-0.5 text-[10px] font-semibold uppercase",
+                    isPaid ? "bg-accent text-accent-foreground" : "bg-muted text-muted-foreground",
+                  )}
+                >
+                  {isPaid ? "Paid" : "Free"}
+                </span>
+              </Link>
+              <form action={logoutAction}>
+                <Button type="submit" size="sm" variant="ghost" aria-label="Log out">
+                  <LogOut className="size-4" />
+                </Button>
+              </form>
+            </>
+          ) : (
+            <>
+              <Button asChild size="sm" variant="outline">
+                <Link href="/login">Log in</Link>
+              </Button>
+              <Button asChild size="sm">
+                <Link href="/signup">Sign up</Link>
+              </Button>
+            </>
+          )}
         </div>
 
         <button
@@ -107,18 +129,36 @@ export function Header() {
                 </Link>
               )
             })}
-            <Link
-              href={`/profile/${currentUser.username}`}
-              onClick={() => setOpen(false)}
-              className="flex items-center gap-2 rounded-md px-3 py-2.5 text-sm font-medium text-foreground hover:bg-muted"
-            >
-              <img src={currentUser.avatarUrl} alt="" className="size-5 rounded-full object-cover" />
-              My Profile
-            </Link>
-            {!isPaid && (
-              <Button asChild size="sm" className="mt-2">
-                <Link href="/upgrade">Upgrade to Paid</Link>
-              </Button>
+            {user ? (
+              <>
+                <Link
+                  href={`/profile/${user.username}`}
+                  onClick={() => setOpen(false)}
+                  className="flex items-center gap-2 rounded-md px-3 py-2.5 text-sm font-medium text-foreground hover:bg-muted"
+                >
+                  <img src={user.avatarUrl} alt="" className="size-5 rounded-full object-cover" />
+                  My Profile
+                </Link>
+                {!isPaid && (
+                  <Button asChild size="sm" className="mt-2">
+                    <Link href="/upgrade">Upgrade to Paid</Link>
+                  </Button>
+                )}
+                <form action={logoutAction}>
+                  <Button type="submit" size="sm" variant="outline" className="mt-2 w-full">
+                    Log out
+                  </Button>
+                </form>
+              </>
+            ) : (
+              <div className="mt-2 flex gap-2">
+                <Button asChild size="sm" variant="outline" className="flex-1">
+                  <Link href="/login">Log in</Link>
+                </Button>
+                <Button asChild size="sm" className="flex-1">
+                  <Link href="/signup">Sign up</Link>
+                </Button>
+              </div>
             )}
           </nav>
         </div>

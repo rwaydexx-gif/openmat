@@ -1,10 +1,9 @@
-"use client"
-
 import Link from "next/link"
 import { Check, MapPin, X } from "lucide-react"
 import { Card, CardContent } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { useTier } from "@/components/tier-context"
+import { UpgradeButton } from "@/components/upgrade-buttons"
+import { getCurrentUser } from "@/lib/server/auth"
+import type { AccountTier } from "@/lib/types"
 
 const FREE_FEATURES = ["Search and browse open mats near you", "Browse the academy directory + schedules", "Filter by gi, cost, skill level, and date"]
 
@@ -15,22 +14,27 @@ const PAID_FEATURES = [
   "Build your practitioner profile",
   "Direct + group messaging",
   "Send, accept, and track challenges",
-  "Record match wins/losses, verified by your host academy",
+  "Record match wins/losses",
   "Appear on rankings & leaderboards",
   "Full community feed access",
 ]
 
-export default function UpgradePage() {
-  const { tier, setTier } = useTier()
+export default async function UpgradePage() {
+  const user = await getCurrentUser()
+  const tier: AccountTier = (user?.tier as AccountTier) ?? "free"
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6">
       <div className="mb-10 text-center">
         <h1 className="text-3xl font-black tracking-tight">Choose your plan</h1>
         <p className="mt-2 text-muted-foreground">
-          Open mat discovery is always free. Unlock your profile, chat, challenges, and verified match records with
-          Paid.
+          Open mat discovery is always free. Unlock your profile, chat, challenges, and match records with Paid.
         </p>
+        {!user && (
+          <p className="mt-3 text-sm">
+            <Link href="/signup" className="text-primary hover:underline">Create a free account</Link> first to choose a plan.
+          </p>
+        )}
       </div>
 
       <div className="grid gap-6 sm:grid-cols-2">
@@ -55,13 +59,11 @@ export default function UpgradePage() {
                 </li>
               ))}
             </ul>
-            <Button
-              variant={tier === "free" ? "secondary" : "outline"}
-              className="w-full"
-              onClick={() => setTier("free")}
-            >
-              {tier === "free" ? "Current plan" : "Switch to Free"}
-            </Button>
+            {user ? (
+              <UpgradeButton target="free" current={tier}>Switch to Free</UpgradeButton>
+            ) : (
+              <Card className="border-dashed"><CardContent className="py-3 text-center text-xs text-muted-foreground">Sign up to select a plan</CardContent></Card>
+            )}
           </CardContent>
         </Card>
 
@@ -84,9 +86,11 @@ export default function UpgradePage() {
                 </li>
               ))}
             </ul>
-            <Button className="w-full" onClick={() => setTier("paid")}>
-              {tier === "paid" ? "Current plan" : "Upgrade to Paid"}
-            </Button>
+            {user ? (
+              <UpgradeButton target="paid" current={tier}>Upgrade to Paid</UpgradeButton>
+            ) : (
+              <Card className="border-dashed"><CardContent className="py-3 text-center text-xs text-muted-foreground">Sign up to select a plan</CardContent></Card>
+            )}
           </CardContent>
         </Card>
       </div>
@@ -100,9 +104,8 @@ export default function UpgradePage() {
       </p>
 
       <p className="mx-auto mt-8 max-w-md text-center text-xs text-muted-foreground">
-        This is a demo build — clicking a plan above switches your simulated account tier so you can preview both
-        experiences. No payment is collected. Match wins/losses always require verification from the host academy
-        before they count toward your record.
+        This is a demo build — clicking a plan above switches your account tier so you can preview both experiences.
+        No payment is collected.
       </p>
     </div>
   )

@@ -1,11 +1,19 @@
+"use client"
+
+import { useActionState } from "react"
 import Link from "next/link"
-import { Chrome, Apple } from "lucide-react"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import { signupAction, type AuthActionState } from "@/lib/actions/auth"
+
+const initialState: AuthActionState = {}
 
 export default function SignupPage() {
+  const [state, formAction, pending] = useActionState(signupAction, initialState)
+
   return (
     <div className="mx-auto flex min-h-[80vh] max-w-md flex-col justify-center px-4 py-12 sm:px-6">
       <div className="mb-8 text-center">
@@ -18,60 +26,54 @@ export default function SignupPage() {
 
       <Card>
         <CardContent className="space-y-4">
-          <div className="grid gap-2">
-            <Button variant="outline" className="w-full">
-              <Chrome className="size-4" /> Sign up with Google
-            </Button>
-            <Button variant="outline" className="w-full">
-              <Apple className="size-4" /> Sign up with Apple
-            </Button>
-          </div>
+          {state.error && (
+            <Alert variant="destructive">
+              <AlertDescription>{state.error}</AlertDescription>
+            </Alert>
+          )}
 
-          <div className="relative py-2 text-center text-xs text-muted-foreground">
-            <span className="relative bg-card px-2">or sign up with email</span>
-            <div className="absolute inset-x-0 top-1/2 -z-10 border-t border-border/60" />
-          </div>
-
-          <form className="space-y-3">
+          <form action={formAction} className="space-y-3">
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label htmlFor="fullName">Full name</Label>
-                <Input id="fullName" placeholder="Jane Silva" />
+                <Input id="fullName" name="fullName" placeholder="Jane Silva" required />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="username">Username</Label>
-                <Input id="username" placeholder="jsilva_bjj" />
+                <Input id="username" name="username" placeholder="jsilva_bjj" required pattern="[a-zA-Z0-9_]{3,20}" />
               </div>
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="email">Email</Label>
-              <Input id="email" type="email" placeholder="you@example.com" />
+              <Input id="email" name="email" type="email" placeholder="you@example.com" required />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="password">Password</Label>
-              <Input id="password" type="password" placeholder="••••••••" />
+              <Input id="password" name="password" type="password" placeholder="••••••••" required minLength={8} />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label htmlFor="belt">Belt rank</Label>
-                <select id="belt" className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm h-9">
-                  <option>White</option>
-                  <option>Blue</option>
-                  <option>Purple</option>
-                  <option>Brown</option>
-                  <option>Black</option>
+                <select id="belt" name="belt" className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm h-9">
+                  <option value="white">White</option>
+                  <option value="blue">Blue</option>
+                  <option value="purple">Purple</option>
+                  <option value="brown">Brown</option>
+                  <option value="black">Black</option>
                 </select>
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="gi">Gi preference</Label>
-                <select id="gi" className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm h-9">
-                  <option>Gi</option>
-                  <option>No-Gi</option>
-                  <option>Both</option>
+                <Label htmlFor="giPreference">Gi preference</Label>
+                <select id="giPreference" name="giPreference" className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm h-9">
+                  <option value="gi">Gi</option>
+                  <option value="no-gi">No-Gi</option>
+                  <option value="both">Both</option>
                 </select>
               </div>
             </div>
-            <Button type="submit" className="w-full">Create Account</Button>
+            <Button type="submit" className="w-full" disabled={pending}>
+              {pending ? "Creating account…" : "Create Account"}
+            </Button>
           </form>
 
           <p className="text-center text-sm text-muted-foreground">

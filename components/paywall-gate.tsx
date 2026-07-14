@@ -1,24 +1,25 @@
-"use client"
-
 import type { ReactNode } from "react"
 import Link from "next/link"
 import { Lock, Check } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { useTier } from "@/components/tier-context"
 
 export function PaywallGate({
   feature,
   description,
   bullets,
+  isPaid,
+  ctaHref = "/upgrade",
+  ctaLabel = "Upgrade to OPEN MAT Paid",
   children,
 }: {
   feature: string
   description: string
   bullets: string[]
+  isPaid: boolean
+  ctaHref?: string
+  ctaLabel?: string
   children: ReactNode
 }) {
-  const { isPaid } = useTier()
-
   if (isPaid) return <>{children}</>
 
   return (
@@ -37,7 +38,7 @@ export function PaywallGate({
         ))}
       </ul>
       <Button asChild size="lg" className="mt-6">
-        <Link href="/upgrade">Upgrade to OPEN MAT Paid</Link>
+        <Link href={ctaHref}>{ctaLabel}</Link>
       </Button>
       <p className="mt-3 text-xs text-muted-foreground">
         Free accounts can still browse{" "}

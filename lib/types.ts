@@ -129,6 +129,8 @@ export interface Challenge {
 // confirmation step; the academy is the sole verifier.
 export type MatchVerificationStatus = "pending" | "verified" | "rejected"
 
+export type MatchResult = "win" | "loss" | "draw"
+
 export interface Match {
   id: string
   challengeId: string | null
@@ -142,7 +144,7 @@ export interface Match {
   matchType: ChallengeType
   giType: "gi" | "no-gi"
   durationMinutes: number
-  result: "win" | "loss" | "draw"
+  result: MatchResult
   method: string // e.g. "Submission - Armbar", "Points", "Decision"
   notes: string
   verificationStatus: MatchVerificationStatus

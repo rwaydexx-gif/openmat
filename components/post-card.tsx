@@ -1,11 +1,12 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useTransition } from "react"
 import Link from "next/link"
 import { Heart, MessageCircle, Share2, Trophy, Video, Camera, Activity } from "lucide-react"
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card"
 import { BeltBadge } from "@/components/belt-badge"
 import { cn } from "@/lib/utils"
+import { toggleLikeAction } from "@/lib/actions/feed"
 import type { FeedPost } from "@/lib/types"
 
 const TYPE_META: Record<FeedPost["type"], { label: string; icon: typeof Trophy }> = {
@@ -19,11 +20,15 @@ const TYPE_META: Record<FeedPost["type"], { label: string; icon: typeof Trophy }
 export function PostCard({ post }: { post: FeedPost }) {
   const [liked, setLiked] = useState(!!post.liked)
   const [likes, setLikes] = useState(post.likes)
+  const [, startTransition] = useTransition()
   const meta = TYPE_META[post.type]
 
   function toggleLike() {
     setLiked((v) => !v)
     setLikes((n) => (liked ? n - 1 : n + 1))
+    startTransition(async () => {
+      await toggleLikeAction(post.id)
+    })
   }
 
   return (

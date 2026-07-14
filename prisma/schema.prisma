@@ -1,0 +1,220 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Enum-like fields are stored as validated strings (not Postgres enums) so
+// the values match the hyphenated string unions in lib/types.ts exactly
+// (e.g. "no-gi", "open-mat") without a separate identifier-mapping layer.
+
+model User {
+  id           String @id @default(uuid())
+  email        String @unique
+  username     String @unique
+  passwordHash String
+  tier         String @default("free") // "free" | "paid"
+
+  fullName  String
+  avatarUrl String  @default("/placeholder-user.jpg")
+  age       Int?
+  gender    String?
+  city      String  @default("")
+  state     String  @default("")
+  country   String  @default("USA")
+
+  belt            String  @default("white") // BeltRank
+  stripes         Int     @default(0)
+  giPreference    String  @default("both") // GiPreference
+  weightClass     String  @default("middle") // WeightClass
+  yearsTraining   Int     @default(0)
+  academyId       String?
+  academy         Academy? @relation(fields: [academyId], references: [id])
+  instructor      String?
+  bio             String  @default("")
+  verifiedAthlete Boolean @default(false)
+
+  createdAt DateTime @default(now())
+
+  posts              FeedPost[]
+  postLikes           PostLike[]
+  sentChallenges      Challenge[]                @relation("ChallengeFrom")
+  receivedChallenges  Challenge[]                @relation("ChallengeTo")
+  matches             Match[]                    @relation("MatchOwner")
+  opponentInMatches   Match[]                     @relation("MatchOpponent")
+  rsvps               OpenMatRSVP[]
+  following           Follow[]                    @relation("Follower")
+  followers           Follow[]                    @relation("Following")
+  conversations        ConversationParticipant[]
+  messages             ChatMessage[]
+}
+
+model Academy {
+  id             String   @id @default(uuid())
+  slug           String   @unique
+  name           String
+  logoUrl        String   @default("/placeholder-logo.png")
+  coverUrl       String   @default("/placeholder.jpg")
+  city           String
+  state          String
+  country        String   @default("USA")
+  address        String
+  phone          String   @default("")
+  website        String   @default("")
+  email          String   @default("")
+  headInstructor String
+  instructorBio  String   @default("")
+  instructorBelt String   @default("black") // BeltRank
+  certifications String[] @default([])
+  verified       Boolean  @default(false)
+  rating         Float    @default(0)
+
+  members  User[]
+  openMats OpenMat[]
+
+  createdAt DateTime @default(now())
+}
+
+model OpenMat {
+  id          String   @id @default(uuid())
+  title       String
+  academyId   String
+  academy     Academy  @relation(fields: [academyId], references: [id])
+  city        String
+  state       String
+  address     String
+  lat         Float
+  lng         Float
+  date        DateTime
+  startTime   String
+  endTime     String
+  giType      String // "gi" | "no-gi" | "mixed"
+  cost        String // "free" | "paid"
+  price       Float?
+  skillLevel  String   @default("all-levels")
+  description String   @default("")
+  capacity    Int      @default(0)
+
+  rsvps      OpenMatRSVP[]
+  challenges Challenge[]
+
+  createdAt DateTime @default(now())
+}
+
+model OpenMatRSVP {
+  id        String   @id @default(uuid())
+  openMatId String
+  openMat   OpenMat  @relation(fields: [openMatId], references: [id])
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  checkedIn Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@unique([openMatId, userId])
+}
+
+model Challenge {
+  id                String    @id @default(uuid())
+  type              String // ChallengeType
+  status            String    @default("pending") // ChallengeStatus
+  fromUserId        String
+  fromUser          User      @relation("ChallengeFrom", fields: [fromUserId], references: [id])
+  toUserId          String
+  toUser            User      @relation("ChallengeTo", fields: [toUserId], references: [id])
+  message           String    @default("")
+  proposedOpenMatId String?
+  proposedOpenMat   OpenMat?  @relation(fields: [proposedOpenMatId], references: [id])
+  proposedDate      DateTime?
+  createdAt         DateTime  @default(now())
+
+  match Match?
+}
+
+model Match {
+  id                 String    @id @default(uuid())
+  challengeId        String?   @unique
+  challenge          Challenge? @relation(fields: [challengeId], references: [id])
+  userId             String
+  user               User      @relation("MatchOwner", fields: [userId], references: [id])
+  opponentId         String
+  opponent           User      @relation("MatchOpponent", fields: [opponentId], references: [id])
+  date               DateTime
+  location           String
+  hostAcademyId      String?
+  matchType          String // ChallengeType
+  giType             String // "gi" | "no-gi"
+  durationMinutes    Int       @default(5)
+  result             String // "win" | "loss" | "draw"
+  method             String    @default("")
+  notes              String    @default("")
+  verificationStatus String    @default("pending")
+  verifiedAt         DateTime?
+  createdAt          DateTime  @default(now())
+}
+
+model FeedPost {
+  id          String   @id @default(uuid())
+  authorId    String
+  author      User     @relation(fields: [authorId], references: [id])
+  type        String // PostType
+  content     String
+  imageUrl    String?
+  academyName String?
+  createdAt   DateTime @default(now())
+
+  likes PostLike[]
+}
+
+model PostLike {
+  id     String   @id @default(uuid())
+  postId String
+  post   FeedPost @relation(fields: [postId], references: [id])
+  userId String
+  user   User     @relation(fields: [userId], references: [id])
+
+  @@unique([postId, userId])
+}
+
+model Follow {
+  id          String @id @default(uuid())
+  followerId  String
+  follower    User   @relation("Follower", fields: [followerId], references: [id])
+  followingId String
+  following   User   @relation("Following", fields: [followingId], references: [id])
+
+  @@unique([followerId, followingId])
+}
+
+model Conversation {
+  id        String   @id @default(uuid())
+  isGroup   Boolean  @default(false)
+  name      String?
+  avatarUrl String?
+  createdAt DateTime @default(now())
+
+  participants ConversationParticipant[]
+  messages     ChatMessage[]
+}
+
+model ConversationParticipant {
+  id             String       @id @default(uuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id])
+  userId         String
+  user           User         @relation(fields: [userId], references: [id])
+
+  @@unique([conversationId, userId])
+}
+
+model ChatMessage {
+  id             String       @id @default(uuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id])
+  senderId       String
+  sender         User         @relation(fields: [senderId], references: [id])
+  text           String
+  sentAt         DateTime     @default(now())
+}

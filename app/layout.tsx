@@ -6,7 +6,7 @@ import "./globals.css"
 import { cn } from "@/lib/utils"
 import Header from "@/components/header"
 import Footer from "@/components/footer"
-import { TierProvider } from "@/components/tier-context"
+import { getCurrentUser } from "@/lib/server/auth"
 
 const inter = Inter({
   subsets: ["latin"],
@@ -21,19 +21,23 @@ export const metadata: Metadata = {
   generator: "v0.app",
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode
 }>) {
+  const user = await getCurrentUser()
+
   return (
     <html lang="en" className="dark">
       <body className={cn(inter.variable, "antialiased min-h-screen font-sans")}>
-        <TierProvider>
-          <Header />
-          {children}
-          <Footer />
-        </TierProvider>
+        <Header
+          user={
+            user ? { username: user.username, avatarUrl: user.avatarUrl, tier: user.tier as "free" | "paid" } : null
+          }
+        />
+        {children}
+        <Footer />
         <Analytics />
       </body>
     </html>
