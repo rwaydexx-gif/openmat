@@ -125,7 +125,6 @@ function RecordMatchForm({
       router.refresh()
       onDone()
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state])
 
   return (

@@ -182,7 +182,6 @@ function NewChallengeForm({
 
   useEffect(() => {
     if (state.ok) onDone()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state])
 
   return (
