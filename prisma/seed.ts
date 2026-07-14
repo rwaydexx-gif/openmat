@@ -4,6 +4,15 @@ import bcrypt from "bcryptjs"
 const prisma = new PrismaClient()
 
 async function main() {
+  // Runs on every deploy (see package.json's build script), so make it a
+  // no-op after the first successful seed instead of erroring on unique
+  // constraints or duplicating demo data.
+  const existingUserCount = await prisma.user.count()
+  if (existingUserCount > 0) {
+    console.log("Database already seeded, skipping.")
+    return
+  }
+
   const passwordHash = await bcrypt.hash("password123", 10)
 
   const atos = await prisma.academy.create({
